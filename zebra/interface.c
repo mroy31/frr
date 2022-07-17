@@ -3882,17 +3882,15 @@ DEFUN (no_ip_address,
 DEFUN (ip_proxy_arp,
        ip_proxy_arp_cmd,
        "ip proxy-arp",
-       IP_STR
+       "Interface Internet Protocol config commands\n"
        "Turn on PROXY-ARP\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
-	vty_out(vty, "/proc/sys/net/ipv4/conf/%s/proxy_arp\n", ifp->name);
 
 	char proc_proxy_arp[150];
-	sprintf(proc_proxy_arp, "/proc/sys/net/ipv4/conf/%s/proxy_arp", ifp->name);
-
 	int ret;
 
+	sprintf(proc_proxy_arp, "/proc/sys/net/ipv4/conf/%s/proxy_arp", ifp->name);
 	ret = ipproxyarp(proc_proxy_arp);
 	if (ret != 1)
 		ret = ipproxyarp_on(proc_proxy_arp);
@@ -3919,22 +3917,20 @@ DEFUN (no_ip_proxy_arp,
        no_ip_proxy_arp_cmd,
        "no ip proxy-arp",
        NO_STR
-       IP_STR
+       "Interface Internet Protocol config commands\n"
        "Turn off IP PROXY-ARP\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
 
 	char proc_proxy_arp[150];
-	sprintf(proc_proxy_arp, "/proc/sys/net/ipv4/conf/%s/proxy_arp", ifp->name);
-
 	int ret;
 
+	sprintf(proc_proxy_arp, "/proc/sys/net/ipv4/conf/%s/proxy_arp", ifp->name);
 	ret = ipproxyarp(proc_proxy_arp);
 	if (ret != 0)
 		ret = ipproxyarp_off(proc_proxy_arp);
 
 	if (ret != 0) {
-
 		sprintf(proc_proxy_arp, "/proc/sys/net/ipv4/conf/all/proxy_arp");
 		ret = ipproxyarp_off(proc_proxy_arp);
 
@@ -3954,17 +3950,15 @@ DEFUN (no_ip_proxy_arp,
 DEFUN (ip_redirects,
        ip_redirects_cmd,
        "ip redirects",
-       IP_STR
+       "Interface Internet Protocol config commands\n"
        "Turn on ICMP redirects\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
-	vty_out(vty, "/proc/sys/net/ipv4/conf/%s/accept_redirects\n", ifp->name);
 
 	char proc_redirects[150];
-	sprintf(proc_redirects, "/proc/sys/net/ipv4/conf/%s/accept_redirects", ifp->name);
-
 	int ret;
 
+	sprintf(proc_redirects, "/proc/sys/net/ipv4/conf/%s/accept_redirects", ifp->name);
 	ret = ipredirects(proc_redirects);
 	if (ret != 1)
 		ret = ipredirects_on(proc_redirects);
@@ -3991,16 +3985,15 @@ DEFUN (no_ip_redirects,
        no_ip_redirects_cmd,
        "no ip redirects",
        NO_STR
-       IP_STR
+       "Interface Internet Protocol config commands\n"
        "Turn off ICMP redirects\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
 
 	char proc_redirects[150];
-	sprintf(proc_redirects, "/proc/sys/net/ipv4/conf/%s/accept_redirects", ifp->name);
-
 	int ret;
 
+	sprintf(proc_redirects, "/proc/sys/net/ipv4/conf/%s/accept_redirects", ifp->name);
 	ret = ipredirects(proc_redirects);
 	if (ret != 0)
 		ret = ipredirects_off(proc_redirects);
@@ -4028,8 +4021,9 @@ DEFUN (no_ip_redirects,
 DEFUN (vrf_install_if,
        vrf_install_if_cmd,
        "ip vrf NAME",
-       IP_STR
-       "Add this interface in the vrf NAME\n")
+       "Interface Internet Protocol config commands\n"
+       "Add this interface in the vrf NAME\n"
+	   "vrf name (e.g. VPNA)\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
 	vrf_id_t vrf_id;
@@ -4056,8 +4050,10 @@ DEFUN (vrf_install_if,
 DEFUN (no_vrf_install_if,
        no_vrf_install_if_cmd,
        "no ip vrf NAME",
-       IP_STR
-       "Remove this interface from the vrf NAME\n")
+	   NO_STR
+       "Interface Internet Protocol config commands\n"
+       "Remove this interface from the vrf NAME\n"
+	   "vrf name (e.g. VPNA)\n")
 {
 	VTY_DECLVAR_CONTEXT(interface, ifp);
 	vrf_id_t vrf_id;
@@ -4066,7 +4062,7 @@ DEFUN (no_vrf_install_if,
 	snprintf(vrf_name, sizeof(vrf_name), argv[3]->arg);
 	VRF_GET_ID(vrf_id, vrf_name, false);
 
-	if (ifp->vrf_id == vrf_id && vrf_id != VRF_DEFAULT) {
+	if (ifp->vrf->vrf_id == vrf_id && vrf_id != VRF_DEFAULT) {
 		zlog_debug("ENAC: Interface %s change to VRF default", ifp->name);
 		kernel_interface_set_master(NULL, ifp);
 		if_handle_vrf_change(ifp, VRF_DEFAULT);
@@ -4440,16 +4436,25 @@ static int if_config_write(struct vty *vty)
 			if (strcmp(vrf->name, ifp->name) == 0)
 				continue;
 
-			vty_frame(vty, "interface %s", ifp->name);
-			if (vrf_is_backend_netns() && strcmp(ifp->vrf->name, VRF_DEFAULT_NAME))
-				vty_frame(vty, " vrf %s", ifp->vrf->name);
-			vty_frame(vty, "\n");
-
-			/* PROXY-ARP */
+			vty_frame(vty, "interface %s\n", ifp->name);
+			// PROXY-ARP
 			if (ifp->proxy_arp_enable == 0
-					&& if_data->zif_type != ZEBRA_IF_MACVLAN
-					&& strcmp(ifp->name, "lo") != 0)
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
 				vty_out(vty, " no ip proxy-arp\n");
+
+			// ICMP-REDIRECT
+			if (ifp->redirects_enable == 0
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
+				vty_out(vty, " no ip redirects\n");
+
+			// VRF
+			if (ifp->vrf->vrf_id != VRF_DEFAULT
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
+				vty_out(vty, " ip vrf %s\n", ifp->vrf->name);
+
 
 			if (if_data) {
 				if (if_data->shutdown == IF_ZEBRA_SHUTDOWN_ON)

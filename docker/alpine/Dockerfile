@@ -47,8 +47,8 @@ RUN cd /src \
 	&& ./bootstrap.sh \
 	&& ./configure \
 		--enable-numeric-version \
-		--with-pkg-extra-version="_git$PKGVER" \
 	&& make dist
+#--with-pkg-extra-version="_enac" \
 
 # This stage builds an APK from the dist tarball
 FROM alpine-builder as frr-apk-builder
@@ -72,19 +72,28 @@ COPY --from=frr-apk-builder /pkgs/apk/ /pkgs/apk/
 RUN apk add \
 		--no-cache \
 		--update-cache \
-		tini \
+		tini htop net-tools tcpdump less vim iputils procps python3 shadow ethtool \
 	&& apk add \
 		--no-cache \
 		--allow-untrusted /pkgs/apk/*/*.apk \
 	&& rm -rf /pkgs
 
-# Own the config / PID files
+# configure FRR
+COPY docker/alpine/conf/frr.conf /etc/frr
+COPY docker/alpine/conf/daemons /etc/frr
+RUN touch /etc/frr/vtysh.conf
+RUN chown -R frr:frr /etc/frr
+
 RUN mkdir -p /var/run/frr
-RUN chown -R frr:frr /etc/frr /var/run/frr
+RUN chown frr:frr /var/run/frr
+
+RUN mkdir -p /var/log/frr
+RUN chown frr:frr /var/log/frr
 
 # Simple init manager for reaping processes and forwarding signals
 ENTRYPOINT ["/sbin/tini", "--"]
 
-# Default CMD starts watchfrr
-COPY docker/alpine/docker-start /usr/lib/frr/docker-start
-CMD ["/usr/lib/frr/docker-start"]
+# Install iinit file
+COPY docker/alpine/iinit.py /usr/bin/
+RUN chmod +x /usr/bin/iinit.py
+CMD ["/usr/bin/iinit.py"]

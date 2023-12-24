@@ -285,6 +285,12 @@ struct interface {
 	/* Neighbor connected address list. */
 	struct list *nbr_connected;
 
+	/* PROXY-ARP */
+	uint8_t proxy_arp_enable;
+
+	/* ICMP redirects */
+	uint8_t redirects_enable;
+
 	/* Daemon specific interface data pointer. */
 	void *info;
 

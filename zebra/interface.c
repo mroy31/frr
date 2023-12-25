@@ -37,6 +37,7 @@
 #include "zebra/zebra_vxlan.h"
 #include "zebra/zebra_errors.h"
 #include "zebra/zebra_evpn_mh.h"
+#include "zebra/ipoptions.h"
 
 DEFINE_MTYPE_STATIC(ZEBRA, ZINFO, "Zebra Interface Information");
 
@@ -130,6 +131,7 @@ route_table_delegate_t zebra_if_table_delegate = {
 static int if_zebra_new_hook(struct interface *ifp)
 {
 	struct zebra_if *zebra_if;
+	int ret;
 
 	zebra_if = XCALLOC(MTYPE_ZINFO, sizeof(struct zebra_if));
 	zebra_if->ifp = ifp;
@@ -155,6 +157,16 @@ static int if_zebra_new_hook(struct interface *ifp)
 		route_table_init_with_delegate(&zebra_if_table_delegate);
 
 	ifp->info = zebra_if;
+
+	/* init proxy-arp option */
+	ret = ipproxyarp(ifp->name);
+	if (ret == 1)
+		ifp->proxy_arp_enable = 1;
+
+	/* init icmp-redirects option */
+	ret = ipredirects(ifp->name);
+	if (ret == 1)
+		ifp->redirects_enable = 1;
 
 	/*
 	 * Some platforms are telling us that the interface is
@@ -5237,6 +5249,124 @@ DEFUN(no_ip_address_peer,
 	return ip_address_uninstall(vty, ifp, argv[3]->arg, argv[5]->arg, NULL);
 }
 
+DEFUN (ip_proxy_arp,
+       ip_proxy_arp_cmd,
+       "ip proxy-arp",
+       "Interface Internet Protocol config commands\n"
+       "Turn on PROXY-ARP\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	int ret;
+
+	ret = ipproxyarp(ifp->name);
+	if (ret != 1) {
+		ret = ipproxyarp_on(ifp->name);
+
+		if (ret == -1) {
+			vty_out(vty, "ERROR: Can't turn on IP proxy arp on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+
+		if (ret != 1) {
+			vty_out(vty, "ERROR: Command has no effect on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+	}
+
+	ifp->proxy_arp_enable = 1;
+
+	return CMD_SUCCESS;
+}
+
+DEFUN (no_ip_proxy_arp,
+       no_ip_proxy_arp_cmd,
+       "no ip proxy-arp",
+       NO_STR
+       "Interface Internet Protocol config commands\n"
+       "Turn off IP PROXY-ARP\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	int ret;
+
+	ret = ipproxyarp(ifp->name);
+	if (ret != 0) {
+		ret = ipproxyarp_off(ifp->name);
+
+		if (ret == -1) {
+			vty_out(vty, "ERROR: Can't turn off IP proxy arp on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+
+		if (ret != 0) {
+			vty_out(vty, "ERROR: Command has no effect on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+	}
+
+	ifp->proxy_arp_enable = 0;
+
+	return CMD_SUCCESS;
+}
+
+DEFUN (ip_redirects,
+       ip_redirects_cmd,
+       "ip redirects",
+       "Interface Internet Protocol config commands\n"
+       "Turn on ICMP redirects\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	int ret;
+
+	ret = ipredirects(ifp->name);
+	if (ret != 1) {
+		ret = ipredirects_on(ifp->name);
+
+		if (ret == -1) {
+			vty_out(vty, "ERROR: Can't turn on ICMP redirects on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+
+		if (ret != 1) {
+			vty_out(vty, "ERROR: Command has no effect on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+	}
+
+	ifp->redirects_enable = 1;
+
+	return CMD_SUCCESS;
+}
+
+DEFUN (no_ip_redirects,
+       no_ip_redirects_cmd,
+       "no ip redirects",
+       NO_STR
+       "Interface Internet Protocol config commands\n"
+       "Turn off ICMP redirects\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	int ret;
+
+	ret = ipredirects(ifp->name);
+	if (ret != 0) {
+		ret = ipredirects_off(ifp->name);
+
+		if (ret == -1) {
+			vty_out(vty, "ERROR: Can't turn off ICMP redirects on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+
+		if (ret != 0) {
+			vty_out(vty, "ERROR: Command has no effect on %s\n", ifp->name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+	}
+
+	ifp->redirects_enable = 0;
+
+	return CMD_SUCCESS;
+}
+
 #ifdef HAVE_NETLINK
 DEFUN (ip_address_label,
        ip_address_label_cmd,
@@ -5600,6 +5730,18 @@ static int if_config_write(struct vty *vty)
 					ZEBRA_INTERFACE_LINKDETECTION))
 				vty_out(vty, " no link-detect\n");
 
+			// PROXY-ARP
+			if (ifp->proxy_arp_enable == 0
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
+				vty_out(vty, " no ip proxy-arp\n");
+
+			// ICMP-REDIRECT
+			if (ifp->redirects_enable == 0
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
+				vty_out(vty, " no ip redirects\n");
+
 			for (ALL_LIST_ELEMENTS_RO(ifp->connected, addrnode,
 						  ifc)) {
 				if (CHECK_FLAG(ifc->conf,
@@ -5690,6 +5832,10 @@ void zebra_if_init(void)
 	install_element(INTERFACE_NODE, &no_ip_address_cmd);
 	install_element(INTERFACE_NODE, &ip_address_peer_cmd);
 	install_element(INTERFACE_NODE, &no_ip_address_peer_cmd);
+	install_element(INTERFACE_NODE, &ip_proxy_arp_cmd);
+	install_element(INTERFACE_NODE, &no_ip_proxy_arp_cmd);
+	install_element(INTERFACE_NODE, &ip_redirects_cmd);
+	install_element(INTERFACE_NODE, &no_ip_redirects_cmd);
 	install_element(INTERFACE_NODE, &ipv6_address_cmd);
 	install_element(INTERFACE_NODE, &no_ipv6_address_cmd);
 #ifdef HAVE_NETLINK

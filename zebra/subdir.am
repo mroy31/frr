@@ -44,6 +44,7 @@ zebra_zebra_SOURCES = \
 	zebra/ioctl.c \
 	zebra/ipforward_proc.c \
 	zebra/ipforward_sysctl.c \
+	zebra/ipoptions_proc.c \
 	zebra/kernel_netlink.c \
 	zebra/kernel_socket.c \
 	zebra/label_manager.c \
@@ -134,6 +135,7 @@ noinst_HEADERS += \
 	zebra/interface.h \
 	zebra/ioctl.h \
 	zebra/ipforward.h \
+	zebra/ipoptions.h \
 	zebra/irdp.h \
 	zebra/kernel_netlink.h \
 	zebra/kernel_socket.h \

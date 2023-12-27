@@ -4127,7 +4127,7 @@ DEFUN (show_zebra,
 
 DEFUN (ip_forwarding,
        ip_forwarding_cmd,
-       "ip forwarding",
+       "ip routing",
        IP_STR
        "Turn on IP forwarding\n")
 {
@@ -4147,7 +4147,7 @@ DEFUN (ip_forwarding,
 
 DEFUN (no_ip_forwarding,
        no_ip_forwarding_cmd,
-       "no ip forwarding",
+       "no ip routing",
        NO_STR
        IP_STR
        "Turn off IP forwarding\n")
@@ -4169,7 +4169,7 @@ DEFUN (no_ip_forwarding,
 /* Only display ip forwarding is enabled or not. */
 DEFUN (show_ip_forwarding,
        show_ip_forwarding_cmd,
-       "show ip forwarding",
+       "show ip routing",
        SHOW_STR
        IP_STR
        "IP forwarding status\n")
@@ -4188,7 +4188,7 @@ DEFUN (show_ip_forwarding,
 /* Only display ipv6 forwarding is enabled or not. */
 DEFUN (show_ipv6_forwarding,
        show_ipv6_forwarding_cmd,
-       "show ipv6 forwarding",
+       "show ipv6 routing",
        SHOW_STR
        "IPv6 information\n"
        "Forwarding status\n")
@@ -4216,7 +4216,7 @@ DEFUN (show_ipv6_forwarding,
 
 DEFUN (ipv6_forwarding,
        ipv6_forwarding_cmd,
-       "ipv6 forwarding",
+       "ipv6 routing",
        IPV6_STR
        "Turn on IPv6 forwarding\n")
 {
@@ -4236,7 +4236,7 @@ DEFUN (ipv6_forwarding,
 
 DEFUN (no_ipv6_forwarding,
        no_ipv6_forwarding_cmd,
-       "no ipv6 forwarding",
+       "no ipv6 routing",
        NO_STR
        IPV6_STR
        "Turn off IPv6 forwarding\n")
@@ -4349,9 +4349,9 @@ static int config_write_table(struct vty *vty)
 static int config_write_forwarding(struct vty *vty)
 {
 	if (!ipforward())
-		vty_out(vty, "no ip forwarding\n");
+		vty_out(vty, "no ip routing\n");
 	if (!ipforward_ipv6())
-		vty_out(vty, "no ipv6 forwarding\n");
+		vty_out(vty, "no ipv6 routing\n");
 	vty_out(vty, "!\n");
 	return 0;
 }

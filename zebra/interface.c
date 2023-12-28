@@ -5367,6 +5367,59 @@ DEFUN (no_ip_redirects,
 	return CMD_SUCCESS;
 }
 
+DEFUN (vrf_install_if,
+       vrf_install_if_cmd,
+       "ip vrf NAME",
+       "Interface Internet Protocol config commands\n"
+       "Add this interface in the vrf NAME\n"
+	   "vrf name (e.g. VPNA)\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	vrf_id_t vrf_id;
+	char vrf_name[128];
+	struct interface *master_ifp = NULL;
+
+	snprintf(vrf_name, sizeof(vrf_name), "%s", argv[2]->arg);
+	VRF_GET_ID(vrf_id, vrf_name, false);
+
+	zlog_debug("ENAC: Interface %s change to VRF %s", ifp->name, vrf_name);
+	if (vrf_id != VRF_DEFAULT) {
+		master_ifp = if_lookup_by_name_all_vrf(vrf_name);
+		if (!master_ifp) {
+			vty_out(vty, "%% Unable to find vrf interface %s \n", vrf_name);
+			return CMD_WARNING_CONFIG_FAILED;
+		}
+	}
+	kernel_interface_set_master(master_ifp, ifp);
+	if_handle_vrf_change(ifp, vrf_id);
+
+	return CMD_SUCCESS;
+}
+
+DEFUN (no_vrf_install_if,
+       no_vrf_install_if_cmd,
+       "no ip vrf NAME",
+	   NO_STR
+       "Interface Internet Protocol config commands\n"
+       "Remove this interface from the vrf NAME\n"
+	   "vrf name (e.g. VPNA)\n")
+{
+	VTY_DECLVAR_CONTEXT(interface, ifp);
+	vrf_id_t vrf_id;
+	char vrf_name[128];
+
+	snprintf(vrf_name, sizeof(vrf_name), "%s", argv[3]->arg);
+	VRF_GET_ID(vrf_id, vrf_name, false);
+
+	if (ifp->vrf->vrf_id == vrf_id && vrf_id != VRF_DEFAULT) {
+		zlog_debug("ENAC: Interface %s change to VRF default", ifp->name);
+		kernel_interface_set_master(NULL, ifp);
+		if_handle_vrf_change(ifp, VRF_DEFAULT);
+	}
+
+	return CMD_SUCCESS;
+}
+
 #ifdef HAVE_NETLINK
 DEFUN (ip_address_label,
        ip_address_label_cmd,
@@ -5708,7 +5761,18 @@ static int if_config_write(struct vty *vty)
 
 			if_data = ifp->info;
 
-			if_vty_config_start(vty, ifp);
+			vty_frame(vty, "!\n");
+			// Do not show interface of type vrf in the config
+			if (strcmp(vrf->name, ifp->name) == 0)
+				continue;
+
+			vty_frame(vty, "interface %s\n", ifp->name);
+
+			// VRF
+			if (ifp->vrf->vrf_id != VRF_DEFAULT
+					&& (if_data->zif_type == ZEBRA_IF_VETH 
+					|| if_data->zif_type == ZEBRA_IF_BRIDGE) )
+				vty_out(vty, " ip vrf %s\n", ifp->vrf->name);
 
 			if (if_data) {
 				if (if_data->shutdown == IF_ZEBRA_DATA_ON)
@@ -5836,6 +5900,8 @@ void zebra_if_init(void)
 	install_element(INTERFACE_NODE, &no_ip_proxy_arp_cmd);
 	install_element(INTERFACE_NODE, &ip_redirects_cmd);
 	install_element(INTERFACE_NODE, &no_ip_redirects_cmd);
+	install_element(INTERFACE_NODE, &vrf_install_if_cmd);
+	install_element(INTERFACE_NODE, &no_vrf_install_if_cmd);
 	install_element(INTERFACE_NODE, &ipv6_address_cmd);
 	install_element(INTERFACE_NODE, &no_ipv6_address_cmd);
 #ifdef HAVE_NETLINK

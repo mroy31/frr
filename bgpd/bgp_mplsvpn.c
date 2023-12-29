@@ -27,6 +27,7 @@
 #include "bgpd/bgp_packet.h"
 #include "bgpd/bgp_vty.h"
 #include "bgpd/bgp_vpn.h"
+#include "bgpd/bgp_rd.h"
 #include "bgpd/bgp_community.h"
 #include "bgpd/bgp_ecommunity.h"
 #include "bgpd/bgp_zebra.h"
@@ -2643,6 +2644,7 @@ void vpn_handle_router_id_update(struct bgp *bgp, bool withdraw,
 	struct listnode *node;
 	struct ecommunity *ecom;
 	enum vpn_policy_direction idir, edir;
+	uint16_t rd_type;
 
 	/*
 	 * Router-id change that is not explicitly configured
@@ -2652,6 +2654,14 @@ void vpn_handle_router_id_update(struct bgp *bgp, bool withdraw,
 	if (!is_config) {
 		if (debug)
 			zlog_debug("%s: skipping non explicit router-id change",
+				   __func__);
+		return;
+	}
+
+	rd_type = decode_rd_type(bgp->vrf_prd.val);
+	if (rd_type == RD_TYPE_AS) {
+		if (debug)
+			zlog_debug("%s: [ENAC] skipping explicit router-id change since AS RD type is configured",
 				   __func__);
 		return;
 	}

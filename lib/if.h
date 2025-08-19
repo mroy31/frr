@@ -285,6 +285,12 @@ struct interface {
 	/* Daemon specific interface data pointer. */
 	void *info;
 
+	/* PROXY-ARP */
+	uint8_t proxy_arp_enable;
+
+	/* ICMP redirects */
+	uint8_t redirects_enable;
+
 	char ptm_enable; /* Should we look at ptm_status ? */
 	char ptm_status;
 

@@ -177,6 +177,9 @@ static struct interface *if_new(struct vrf *vrf)
 	ifp->nbr_connected = list_new();
 	ifp->nbr_connected->del = (void (*)(void *))nbr_connected_free;
 
+	ifp->proxy_arp_enable = 0;
+	ifp->redirects_enable = 0;
+
 	/* Enable Link-detection by default */
 	SET_FLAG(ifp->status, ZEBRA_INTERFACE_LINKDETECTION);
 

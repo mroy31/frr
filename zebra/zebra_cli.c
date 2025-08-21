@@ -47,7 +47,7 @@ static void zebra_ptm_enable_cli_write(struct vty *vty,
 
 DEFPY_YANG (ip_forwarding,
 	    ip_forwarding_cmd,
-	    "[no] ip forwarding",
+	    "[no] ip routing",
 	    NO_STR
 	    IP_STR
 	    "Turn on IP forwarding\n")
@@ -64,14 +64,14 @@ static void zebra_ip_forwarding_cli_write(struct vty *vty, const struct lyd_node
 	bool enabled = yang_dnode_get_bool(dnode, NULL);
 
 	if (!enabled)
-		vty_out(vty, "no ip forwarding\n");
+		vty_out(vty, "no ip routing\n");
 	else if (show_defaults)
-		vty_out(vty, "ip forwarding\n");
+		vty_out(vty, "ip routing\n");
 }
 
 DEFPY_YANG (ipv6_forwarding,
 	    ipv6_forwarding_cmd,
-	    "[no] ipv6 forwarding",
+	    "[no] ipv6 routing",
 	    NO_STR
 	    IPV6_STR
 	    "Turn on IPv6 forwarding\n")
@@ -88,9 +88,9 @@ static void zebra_ipv6_forwarding_cli_write(struct vty *vty, const struct lyd_no
 	bool enabled = yang_dnode_get_bool(dnode, NULL);
 
 	if (!enabled)
-		vty_out(vty, "no ipv6 forwarding\n");
+		vty_out(vty, "no ipv6 routing\n");
 	else if (show_defaults)
-		vty_out(vty, "ipv6 forwarding\n");
+		vty_out(vty, "ipv6 routing\n");
 }
 
 DEFPY_YANG (zebra_route_map_timer,

@@ -2195,6 +2195,20 @@ module frr-zebra {
           "Link-detection for the interface.";
       }
 
+      leaf ip-proxy-arp {
+        type boolean;
+        default "true";
+        description
+          "PROXY-ARP state for the interface.";
+      }
+
+      leaf ip-redirects {
+        type boolean;
+        default "true";
+        description
+          "ICMP redirects state for the interface.";
+      }
+
       leaf enabled {
         type boolean;
         description

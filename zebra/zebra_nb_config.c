@@ -1195,6 +1195,44 @@ int lib_interface_zebra_link_detect_modify(struct nb_cb_modify_args *args)
 }
 
 /*
+ * XPath: /frr-interface:lib/interface/frr-zebra:zebra/ip-proxy-arp
+ */
+int lib_interface_zebra_ip_proxy_arp_modify(struct nb_cb_modify_args *args)
+{
+	if (args->event != NB_EV_APPLY)
+		return NB_OK;
+
+	struct interface *ifp;
+	bool proxy_arp;
+
+	ifp = nb_running_get_entry(args->dnode, NULL, true);
+	proxy_arp = yang_dnode_get_bool(args->dnode, NULL);
+
+	if_proxyarp(ifp, proxy_arp);
+
+	return NB_OK;
+}
+
+/*
+ * XPath: /frr-interface:lib/interface/frr-zebra:zebra/ip-redirects
+ */
+int lib_interface_zebra_ip_redirects_modify(struct nb_cb_modify_args *args)
+{
+	if (args->event != NB_EV_APPLY)
+		return NB_OK;
+
+	struct interface *ifp;
+	bool redirects;
+
+	ifp = nb_running_get_entry(args->dnode, NULL, true);
+	redirects = yang_dnode_get_bool(args->dnode, NULL);
+
+	if_redirects(ifp, redirects);
+
+	return NB_OK;
+}
+
+/*
  * XPath: /frr-interface:lib/interface/frr-zebra:zebra/enabled
  */
 int lib_interface_zebra_enabled_modify(struct nb_cb_modify_args *args)

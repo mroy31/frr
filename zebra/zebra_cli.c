@@ -217,6 +217,54 @@ static void lib_interface_zebra_link_detect_cli_write(
 		vty_out(vty, " link-detect\n");
 }
 
+DEFPY_YANG (ip_proxy_arp,
+	ip_proxy_arp_cmd,
+	"[no] ip proxy-arp",
+	NO_STR
+	IP_STR
+	"Enable PROXY-ARP on interface\n")
+{
+	nb_cli_enqueue_change(vty, "./frr-zebra:zebra/ip-proxy-arp",
+			      NB_OP_CREATE, no ? "false" : "true");
+
+	return nb_cli_apply_changes(vty, NULL);
+}
+
+static void lib_interface_zebra_ip_proxy_arp_cli_write(
+	struct vty *vty, const struct lyd_node *dnode, bool show_defaults)
+{
+	bool proxy_arp = yang_dnode_get_bool(dnode, NULL);
+
+	if (!proxy_arp)
+		vty_out(vty, " no ip proxy-arp\n");
+	else if (show_defaults)
+		vty_out(vty, " ip proxy-arp\n");
+}
+
+DEFPY_YANG (ip_redirects,
+	ip_redirects_cmd,
+	"[no] ip redirects",
+	NO_STR
+	IP_STR
+	"Enable ICMP redirects on interface\n")
+{
+	nb_cli_enqueue_change(vty, "./frr-zebra:zebra/ip-redirects",
+			      NB_OP_CREATE, no ? "false" : "true");
+
+	return nb_cli_apply_changes(vty, NULL);
+}
+
+static void lib_interface_zebra_ip_redirects_cli_write(
+	struct vty *vty, const struct lyd_node *dnode, bool show_defaults)
+{
+	bool redirects = yang_dnode_get_bool(dnode, NULL);
+
+	if (!redirects)
+		vty_out(vty, " no ip redirects\n");
+	else if (show_defaults)
+		vty_out(vty, " ip redirects\n");
+}
+
 DEFPY_YANG (shutdown_if,
 	shutdown_if_cmd,
 	"[no] shutdown",
@@ -2810,6 +2858,14 @@ const struct frr_yang_module_info frr_zebra_cli_info = {
 			.cbs.cli_show = lib_interface_zebra_link_detect_cli_write,
 		},
 		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-proxy-arp",
+			.cbs.cli_show = lib_interface_zebra_ip_proxy_arp_cli_write,
+		},
+		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-redirects",
+			.cbs.cli_show = lib_interface_zebra_ip_redirects_cli_write,
+		},
+		{
 			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/enabled",
 			.cbs.cli_show = lib_interface_zebra_enabled_cli_write,
 		},
@@ -3045,6 +3101,8 @@ void zebra_cli_init(void)
 	install_element(INTERFACE_NODE, &multicast_cmd);
 	install_element(INTERFACE_NODE, &mpls_cmd);
 	install_element(INTERFACE_NODE, &linkdetect_cmd);
+	install_element(INTERFACE_NODE, &ip_proxy_arp_cmd);
+	install_element(INTERFACE_NODE, &ip_redirects_cmd);
 	install_element(INTERFACE_NODE, &shutdown_if_cmd);
 	install_element(INTERFACE_NODE, &bandwidth_if_cmd);
 	install_element(INTERFACE_NODE, &ip_address_cmd);

@@ -379,6 +379,18 @@ const struct frr_yang_module_info frr_zebra_info = {
 			}
 		},
 		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-proxy-arp",
+			.cbs = {
+				.modify = lib_interface_zebra_ip_proxy_arp_modify,
+			}
+		},
+		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-redirects",
+			.cbs = {
+				.modify = lib_interface_zebra_ip_redirects_modify,
+			}
+		},
+		{
 			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/enabled",
 			.cbs = {
 				.modify = lib_interface_zebra_enabled_modify,

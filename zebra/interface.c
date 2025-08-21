@@ -35,6 +35,8 @@
 #include "zebra/zebra_vxlan.h"
 #include "zebra/zebra_errors.h"
 #include "zebra/zebra_evpn_mh.h"
+#include "zebra/ipoptions.h"
+
 
 DEFINE_MTYPE_STATIC(ZEBRA, ZINFO, "Zebra Interface Information");
 
@@ -156,6 +158,12 @@ static int if_zebra_new_hook(struct interface *ifp)
 		route_table_init_with_delegate(&zebra_if_table_delegate);
 
 	ifp->info = zebra_if;
+
+	/* activate proxy-arp by default */
+	ifp->proxy_arp_enable = if_proxyarp(ifp, true) == -1 ? 0 : 1;
+
+	/* activate icmp-redirects by default */
+	ifp->redirects_enable = if_redirects(ifp, true) == -1 ? 0 : 1;
 
 	/*
 	 * Some platforms are telling us that the interface is
@@ -2670,6 +2678,9 @@ static void if_dump_vty(struct vty *vty, struct interface *ifp)
 
 	vty_out(vty, "  Shutdown config is %s\n", if_zebra_data_state(zebra_if->shutdown));
 
+	vty_out(vty, "  Proxy ARP is %s\n", ifp->proxy_arp_enable ? "ON" : "OFF");
+	vty_out(vty, "  ICMP Redirects is %s\n", ifp->redirects_enable ? "ON" : "OFF");
+
 	/* Hardware address. */
 	vty_out(vty, "  Type: %s\n", if_link_type_str(ifp->ll_type));
 	if (ifp->hw_addr_len != 0) {
@@ -3698,6 +3709,84 @@ int if_linkdetect(struct interface *ifp, bool detect)
 	}
 	/* FIXME: Will defer status change forwarding if interface
 	   does not come down! */
+	return 0;
+}
+
+int if_proxyarp(struct interface *ifp, bool proxy_arp)
+{
+	int ret;
+	
+	zlog_debug("Set IP proxy arp to %d on %s", proxy_arp, ifp->name);
+
+	if (proxy_arp) {
+		ret = ipproxyarp_on(ifp->name);
+
+		if (ret == -1) {
+			zlog_debug("Can't turn on IP proxy arp on %s", ifp->name);
+			return -1;
+		}
+
+		if (ret != 1) {
+			zlog_debug( "Command ip proxy-arp has no effect on %s", ifp->name);
+			return -1;
+		}
+
+		ifp->proxy_arp_enable = 1;
+	} else {
+		ret = ipproxyarp_off(ifp->name);
+
+		if (ret == -1) {
+			zlog_debug("Can't turn off IP proxy arp on %s", ifp->name);
+			return -1;
+		}
+
+		if (ret != 0) {
+			zlog_debug( "Command no ip proxy-arp has no effect on %s", ifp->name);
+			return -1;
+		}
+
+		ifp->proxy_arp_enable = 0;
+	}
+
+	return 0;
+}
+
+int if_redirects(struct interface *ifp, bool redirects)
+{
+	int ret;
+
+	zlog_debug("Set ICMP redirects to %d on %s", redirects, ifp->name);
+
+	if (redirects) {
+		ret = ipredirects_on(ifp->name);
+
+		if (ret == -1) {
+			zlog_debug("Can't turn on ICMP redirects on %s", ifp->name);
+			return -1;
+		}
+
+		if (ret != 1) {
+			zlog_debug( "Command ip redirects has no effect on %s", ifp->name);
+			return -1;
+		}
+
+		ifp->redirects_enable = 1;
+	} else {
+		ret = ipredirects_off(ifp->name);
+
+		if (ret == -1) {
+			zlog_debug("Can't turn off ICMP redirects on %s", ifp->name);
+			return -1;
+		}
+
+		if (ret != 0) {
+			zlog_debug( "Command no ip redirects has no effect on %s", ifp->name);
+			return -1;
+		}
+
+		ifp->redirects_enable = 0;
+	}
+
 	return 0;
 }
 

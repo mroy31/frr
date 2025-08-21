@@ -900,6 +900,7 @@ static int interface_addr_lookup_netlink(struct zebra_ns *zns)
 int kernel_interface_set_master(struct interface *master,
 				struct interface *slave)
 {
+	ifindex_t master_ifindex = 0;
 	struct zebra_ns *zns = zebra_ns_lookup(NS_DEFAULT);
 
 	struct {
@@ -917,7 +918,9 @@ int kernel_interface_set_master(struct interface *master,
 
 	req.ifa.ifi_index = slave->ifindex;
 
-	nl_attr_put32(&req.n, sizeof(req), IFLA_MASTER, master->ifindex);
+	if (master != NULL)
+		master_ifindex = master->ifindex;
+	nl_attr_put32(&req.n, sizeof(req), IFLA_MASTER, master_ifindex);
 	nl_attr_put32(&req.n, sizeof(req), IFLA_LINK, slave->ifindex);
 
 	return netlink_talk(netlink_talk_filter, &req.n, &zns->netlink_cmd, zns,

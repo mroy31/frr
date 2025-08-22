@@ -391,6 +391,13 @@ const struct frr_yang_module_info frr_zebra_info = {
 			}
 		},
 		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-vrf",
+			.cbs = {
+				.modify = lib_interface_zebra_ip_vrf_modify,
+				.destroy = lib_interface_zebra_ip_vrf_destroy,
+			}
+		},
+		{
 			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/enabled",
 			.cbs = {
 				.modify = lib_interface_zebra_enabled_modify,

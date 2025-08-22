@@ -265,6 +265,33 @@ static void lib_interface_zebra_ip_redirects_cli_write(
 		vty_out(vty, " ip redirects\n");
 }
 
+DEFPY_YANG (ip_set_vrf,
+	ip_set_vrf_cmd,
+	"[no] ip vrf NAME$vrf_name",
+	NO_STR
+	IP_STR
+	"Set vrf attached to this interface\n")
+{
+	if (!no) {
+		nb_cli_enqueue_change(vty, "./frr-zebra:zebra/ip-vrf",
+				      NB_OP_CREATE, vrf_name);
+	} else {
+		nb_cli_enqueue_change(vty, "./frr-zebra:zebra/ip-vrf",
+				      NB_OP_DESTROY, NULL);
+	}
+
+	return nb_cli_apply_changes(vty, NULL);
+}
+
+static void lib_interface_zebra_ip_vrf_cli_write(struct vty *vty,
+						    const struct lyd_node *dnode,
+						    bool show_defaults)
+{
+	char *vrf = yang_dnode_get_string(dnode, NULL);
+
+	vty_out(vty, " ip vrf %s\n", vrf);
+}
+
 DEFPY_YANG (shutdown_if,
 	shutdown_if_cmd,
 	"[no] shutdown",
@@ -2862,6 +2889,10 @@ const struct frr_yang_module_info frr_zebra_cli_info = {
 			.cbs.cli_show = lib_interface_zebra_ip_proxy_arp_cli_write,
 		},
 		{
+			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-vrf",
+			.cbs.cli_show = lib_interface_zebra_ip_vrf_cli_write,
+		},
+		{
 			.xpath = "/frr-interface:lib/interface/frr-zebra:zebra/ip-redirects",
 			.cbs.cli_show = lib_interface_zebra_ip_redirects_cli_write,
 		},
@@ -3103,6 +3134,7 @@ void zebra_cli_init(void)
 	install_element(INTERFACE_NODE, &linkdetect_cmd);
 	install_element(INTERFACE_NODE, &ip_proxy_arp_cmd);
 	install_element(INTERFACE_NODE, &ip_redirects_cmd);
+	install_element(INTERFACE_NODE, &ip_set_vrf_cmd);
 	install_element(INTERFACE_NODE, &shutdown_if_cmd);
 	install_element(INTERFACE_NODE, &bandwidth_if_cmd);
 	install_element(INTERFACE_NODE, &ip_address_cmd);

@@ -1233,6 +1233,41 @@ int lib_interface_zebra_ip_redirects_modify(struct nb_cb_modify_args *args)
 }
 
 /*
+ * XPath: /frr-interface:lib/interface/frr-zebra:zebra/ip-vrf
+ */
+int lib_interface_zebra_ip_vrf_modify(struct nb_cb_modify_args *args)
+{
+	if (args->event != NB_EV_APPLY)
+		return NB_OK;
+	
+	struct interface *ifp;
+	char *vrf_name;
+
+	ifp = nb_running_get_entry(args->dnode, NULL, true);
+	vrf_name = yang_dnode_get_string(args->dnode, NULL);
+
+	if_vrf_set(ifp, vrf_name);
+
+	return NB_OK;
+}
+
+int lib_interface_zebra_ip_vrf_destroy(struct nb_cb_destroy_args *args)
+{
+	if (args->event != NB_EV_APPLY)
+		return NB_OK;
+
+	struct interface *ifp;
+	char *vrf_name;
+	
+	ifp = nb_running_get_entry(args->dnode, NULL, true);
+	vrf_name = yang_dnode_get_string(args->dnode, NULL);
+
+	if_vrf_unset(ifp, vrf_name);
+
+	return NB_OK;
+}
+
+/*
  * XPath: /frr-interface:lib/interface/frr-zebra:zebra/enabled
  */
 int lib_interface_zebra_enabled_modify(struct nb_cb_modify_args *args)

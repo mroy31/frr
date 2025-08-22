@@ -2209,6 +2209,14 @@ module frr-zebra {
           "ICMP redirects state for the interface.";
       }
 
+      leaf ip-vrf {
+        type string {
+          length "1..36";
+        }
+        description
+          "VRF attached to the interface.";
+      }
+
       leaf enabled {
         type boolean;
         description

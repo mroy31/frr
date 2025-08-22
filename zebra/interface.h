@@ -333,6 +333,8 @@ extern int if_multicast_unset(struct interface *ifp);
 extern int if_linkdetect(struct interface *ifp, bool detect);
 extern int if_proxyarp(struct interface *ifp, bool proxy_arp);
 extern int if_redirects(struct interface *ifp, bool redirects);
+extern int if_vrf_set(struct interface *ifp, char *vrf_name);
+extern int if_vrf_unset(struct interface *ifp, char *vrf_name);
 extern void if_addr_wakeup(struct interface *ifp);
 
 void link_param_cmd_set_uint32(struct interface *ifp, uint32_t *field,

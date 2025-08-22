@@ -3790,6 +3790,60 @@ int if_redirects(struct interface *ifp, bool redirects)
 	return 0;
 }
 
+int if_vrf_set(struct interface *ifp, char *vrf_name) {
+	struct vrf *vrf;                                              \
+	struct interface *master_ifp = NULL;
+
+	vrf = vrf_lookup_by_name(vrf_name);
+
+	if (!vrf) {
+		zlog_debug("ENAC: VRF %s not found", vrf_name);
+		return -1;
+	}
+
+	if (vrf->vrf_id == VRF_UNKNOWN) {
+		zlog_debug("ENAC: VRF %s not active", vrf_name);
+		return -1;
+	}
+
+	zlog_debug("ENAC: Interface %s change to VRF %s", ifp->name, vrf_name);
+	if (vrf->vrf_id != VRF_DEFAULT) {
+		master_ifp = if_lookup_by_name_all_vrf(vrf_name);
+		if (!master_ifp) {
+			zlog_debug("ENAC: Unable to find vrf interface %s", vrf_name);
+			return -1;
+		}
+	}
+	kernel_interface_set_master(master_ifp, ifp);
+	if_handle_vrf_change(ifp, vrf->vrf_id);
+
+	return 0;
+}
+
+int if_vrf_unset(struct interface *ifp, char *vrf_name) {
+	struct vrf *vrf;                                              \
+
+	vrf = vrf_lookup_by_name(vrf_name);
+
+	if (!vrf) {
+		zlog_debug("ENAC: VRF %s not found", vrf_name);
+		return -1;
+	}
+
+	if (vrf->vrf_id == VRF_UNKNOWN) {
+		zlog_debug("ENAC: VRF %s not active", vrf_name);
+		return -1;
+	}
+
+	if (ifp->vrf->vrf_id == vrf->vrf_id && vrf->vrf_id != VRF_DEFAULT) {
+		zlog_debug("ENAC: Interface %s change to VRF default", ifp->name);
+		kernel_interface_set_master(NULL, ifp);
+		if_handle_vrf_change(ifp, VRF_DEFAULT);
+	}
+
+	return 0;
+}
+
 int if_shutdown(struct interface *ifp)
 {
 	struct zebra_if *if_data;
